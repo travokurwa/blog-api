@@ -1,0 +1,51 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Главная - пикми блог{% endblock %}
+
+{% block content %}
+<div style="text-align: center; margin-bottom: 3rem;">
+    <h1 style="color: #ff66b2; margin-bottom: 0.5rem;">🌸 Добро пожаловать в пикми блог!</h1>
+    <p style="color: #5a3d5c; font-size: 1.2rem;">Место для твоих мыслей и идей</p>
+</div>
+
+{% if error %}
+<div class="alert alert-error">
+    {{ error }}
+</div>
+{% endif %}
+
+<div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
+    <a href="/posts/create" class="btn">✏️ Написать пост</a>
+    <a href="/register" class="btn btn-secondary">👤 Зарегистрироваться</a>
+</div>
+
+<div style="display: grid; gap: 2rem;">
+    {% for post in posts %}
+    <div class="post-card">
+        <h2 style="margin-bottom: 1rem; color: #ff66b2;">
+            <a href="/posts/{{ post.id }}" style="color: inherit; text-decoration: none;">
+                {{ post.title }}
+            </a>
+        </h2>
+        <div style="color: #8a6d8c; font-size: 0.9rem; margin-bottom: 1rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span class="user-badge">👤 {{ users[post.authorId].login if users[post.authorId] else 'Неизвестен' }}</span>
+            <span>📅 {{ post.createdAt[:10] }}</span>
+            <span>❤️ {{ post.likes }} лайков</span>
+        </div>
+        <p style="color: #5a3d5c; line-height: 1.6; margin-bottom: 1.5rem;">
+            {{ post.content[:200] }}{% if post.content|length > 200 %}...{% endif %}
+        </p>
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="/posts/{{ post.id }}" class="btn">Читать далее</a>
+            <a href="/posts/{{ post.id }}/edit" class="btn btn-secondary">Редактировать</a>
+        </div>
+    </div>
+    {% else %}
+    <div class="post-card" style="text-align: center; padding: 3rem;">
+        <h3 style="color: #ff66b2; margin-bottom: 1rem;">Пока нет постов</h3>
+        <p style="color: #5a3d5c; margin-bottom: 2rem;">Будь первой, кто поделится своими мыслями!</p>
+        <a href="/posts/create" class="btn">Написать первый пост</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

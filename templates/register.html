@@ -1,0 +1,43 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Регистрация - Розовый Блог{% endblock %}
+
+{% block content %}
+<div style="max-width: 500px; margin: 0 auto;">
+    <h1 style="text-align: center; margin-bottom: 2rem; color: #ff66b2;">Регистрация</h1>
+
+    {% if error %}
+    <div class="alert alert-error">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="form-container">
+        <form method="post">
+            <div class="form-group">
+                <label for="email">Email:</label>
+                <input type="email" id="email" name="email" required>
+            </div>
+
+            <div class="form-group">
+                <label for="login">Логин:</label>
+                <input type="text" id="login" name="login" required minlength="3">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Пароль:</label>
+                <input type="password" id="password" name="password" required minlength="6">
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <button type="submit" class="btn">Зарегистрироваться</button>
+                <a href="/" class="btn btn-secondary">На главную</a>
+            </div>
+        </form>
+    </div>
+
+    <div style="text-align: center; margin-top: 2rem; color: #5a3d5c;">
+        <p>Уже есть аккаунт? Просто выбери свой ID при создании поста!</p>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,47 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Создать пост - пикми блог{% endblock %}
+
+{% block content %}
+<div style="max-width: 700px; margin: 0 auto;">
+    <h1 style="text-align: center; margin-bottom: 2rem; color: #ff66b2;">Создать новый пост</h1>
+
+    {% if error %}
+    <div class="alert alert-error">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="form-container">
+        <form method="post">
+            <div class="form-group">
+                <label for="authorId">Выбери автора:</label>
+                <select id="authorId" name="authorId" required>
+                    <option value="">-- Выбери пользователя --</option>
+                    {% for user_id, user in users.items() %}
+                    <option value="{{ user_id }}">{{ user.login }} ({{ user.email }})</option>
+                    {% endfor %}
+                </select>
+                <small style="color: #8a6d8c; margin-top: 0.5rem; display: block;">
+                    Нет твоего пользователя? <a href="/register" style="color: #ff66b2;">Зарегистрируйся сначала</a>
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="title">Заголовок:</label>
+                <input type="text" id="title" name="title" required maxlength="200" placeholder="Придумай catchy заголовок...">
+            </div>
+
+            <div class="form-group">
+                <label for="content">Содержание:</label>
+                <textarea id="content" name="content" required rows="12" placeholder="Поделись своими мыслями..."></textarea>
+            </div>
+
+            <div style="display: flex; gap: 1rem; justify-content: center;">
+                <button type="submit" class="btn">Опубликовать 🌸</button>
+                <a href="/" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,40 @@
+﻿{% extends "base.html" %}
+
+{% block title %}{{ post.title }} - пикми блог{% endblock %}
+
+{% block content %}
+{% if error %}
+<div class="alert alert-error">
+    {{ error }}
+</div>
+{% endif %}
+
+<article class="post-card">
+    <header style="margin-bottom: 2rem;">
+        <h1 style="color: #ff66b2; margin-bottom: 0.5rem;">{{ post.title }}</h1>
+        <div style="color: #8a6d8c; font-size: 0.9rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+            <span class="user-badge">👤 {{ users[post.authorId].login if users[post.authorId] else 'Неизвестен' }}</span>
+            <span>📅 {{ post.createdAt[:10] }}</span>
+            <span>❤️ {{ post.likes }} лайков</span>
+        </div>
+    </header>
+
+    <div style="line-height: 1.8; color: #5a3d5c; font-size: 1.1rem; margin-bottom: 2rem; white-space: pre-line;">
+        {{ post.content }}
+    </div>
+
+    <footer style="border-top: 1px solid #ffd1dc; padding-top: 1rem;">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+            <a href="/" class="btn">← Назад к списку</a>
+            <a href="/posts/{{ post.id }}/edit" class="btn btn-secondary">✏️ Редактировать</a>
+
+            <form action="/api/posts/{{ post.id }}/like" method="POST" style="display: inline;">
+                <button type="submit" class="btn" style="background: #ff66b2;">❤️ Лайк</button>
+            </form>
+            <form action="/api/posts/{{ post.id }}/unlike" method="POST" style="display: inline;">
+                <button type="submit" class="btn" style="background: #8a6d8c;">💔 Убрать лайк</button>
+            </form>
+        </div>
+    </footer>
+</article>
+{% endblock %}
