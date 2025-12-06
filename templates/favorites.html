@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Заголовок -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">
+            <i class="fas fa-star text-accent"></i>
+            <span>Избранное</span>
+        </h1>
+        <p class="text-text-light">Посты, которые вы сохранили</p>
+    </div>
+
+    <!-- Уведомления -->
+    {% if error %}
+    <div class="alert alert-error mb-6">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Статистика -->
+    <div class="card mb-6">
+        <div class="flex items-center justify-between">
+            <div>
+                <div class="text-4xl font-bold text-accent">{{ favorites_count or 0 }}</div>
+                <div class="text-text-light">сохраненных постов</div>
+            </div>
+            <div class="flex gap-2">
+                <a href="/" class="btn btn-outline">
+                    <i class="fas fa-home"></i>
+                    <span>На главную</span>
+                </a>
+                <a href="/search" class="btn btn-primary">
+                    <i class="fas fa-search"></i>
+                    <span>Найти посты</span>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Список избранного -->
+    {% if favorites %}
+    <div class="space-y-4">
+        {% for post in favorites %}
+        <div class="card hover-card fade-in" style="animation-delay: {{ loop.index0 * 0.05 }}s;">
+            <div class="flex justify-between items-start">
+                <div class="flex-1">
+                    <div class="flex items-center gap-2 mb-2">
+                        {% set author = users.get(post.authorId) %}
+                        <div class="avatar avatar-small" title="{{ author.login if author else 'Автор' }}">
+                            {{ author.login[:1]|upper if author else '?' }}
+                        </div>
+                        <span class="text-sm text-text-light">
+                            {{ author.login if author else 'Неизвестный автор' }} • 
+                            {{ post.createdAt|format_date }}
+                        </span>
+                    </div>
+                    
+                    <h3 class="text-xl font-semibold mb-2">
+                        <a href="/posts/{{ post.id }}" class="hover:text-accent">{{ post.title }}</a>
+                    </h3>
+                    
+                    <p class="text-text mb-4">
+                        {{ post.content[:200] }}
+                        {% if post.content|length > 200 %}...{% endif %}
+                    </p>
+                    
+                    <div class="flex items-center gap-4">
+                        <div class="stat-small">
+                            <i class="fas fa-heart"></i>
+                            <span>{{ post.likes or 0 }}</span>
+                        </div>
+                        <div class="stat-small">
+                            <i class="fas fa-star"></i>
+                            <span>В избранном</span>
+                        </div>
+                        <div class="text-sm text-text-light">
+                            <i class="fas fa-clock"></i>
+                            <span>{{ post.createdAt|format_date }}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="ml-4 flex flex-col gap-2">
+                    <a href="/posts/{{ post.id }}" class="btn btn-small">
+                        <i class="fas fa-eye"></i>
+                        <span>Читать</span>
+                    </a>
+                    <form action="/posts/{{ post.id }}/favorite" method="post" 
+                          onsubmit="return confirm('Удалить из избранного?')">
+                        <button type="submit" class="btn btn-outline btn-small" style="color: var(--color-error);">
+                            <i class="fas fa-trash"></i>
+                            <span>Удалить</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    <!-- Пагинация -->
+    {% if favorites_count > 10 %}
+    <div class="mt-8 flex justify-center">
+        <div class="pagination">
+            <button class="pagination-btn disabled">
+                <i class="fas fa-chevron-left"></i>
+            </button>
+            <button class="pagination-btn active">1</button>
+            <button class="pagination-btn">2</button>
+            <button class="pagination-btn">3</button>
+            <button class="pagination-btn">
+                <i class="fas fa-chevron-right"></i>
+            </button>
+        </div>
+    </div>
+    {% endif %}
+    
+    {% else %}
+    <!-- Пустое состояние -->
+    <div class="card text-center p-12">
+        <div class="mb-6" style="font-size: 4rem; color: var(--color-border);">
+            <i class="fas fa-star"></i>
+        </div>
+        <h3 class="text-2xl font-bold mb-4">Избранное пусто</h3>
+        <p class="text-text-light mb-6 max-w-md mx-auto">
+            Здесь будут посты, которые вы добавите в избранное. Нажмите на значок звезды на странице поста, чтобы сохранить его.
+        </p>
+        <div class="flex gap-4 justify-center">
+            <a href="/" class="btn btn-primary">
+                <i class="fas fa-compass"></i>
+                <span>Исследовать посты</span>
+            </a>
+            <a href="/posts/create" class="btn btn-secondary">
+                <i class="fas fa-plus"></i>
+                <span>Создать пост</span>
+            </a>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Подсвечиваем активный пост при переходе с якорями
+        if (window.location.hash) {
+            const postId = window.location.hash.substring(1);
+            const postElement = document.getElementById('post-' + postId);
+            if (postElement) {
+                postElement.classList.add('highlight');
+                setTimeout(() => {
+                    postElement.classList.remove('highlight');
+                }, 2000);
+            }
+        }
+        
+        // Подтверждение удаления
+        const deleteForms = document.querySelectorAll('form[onsubmit]');
+        deleteForms.forEach(form => {
+            form.onsubmit = null;
+            form.addEventListener('submit', function(e) {
+                if (!confirm('Удалить из избранного?')) {
+                    e.preventDefault();
+                    return false;
+                }
+                return true;
+            });
+        });
+    });
+</script>
+{% endblock %}
