@@ -1,47 +1,442 @@
 ﻿{% extends "base.html" %}
 
-{% block title %}Создать пост - пикми блог{% endblock %}
-
 {% block content %}
-<div style="max-width: 700px; margin: 0 auto;">
-    <h1 style="text-align: center; margin-bottom: 2rem; color: #ff66b2;">Создать новый пост</h1>
+<div class="max-w-3xl mx-auto">
+    <!-- Заголовок -->
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold mb-4">
+            <i class="fas fa-pen-fancy"></i>
+            <span>Создать новый пост</span>
+        </h1>
+        <p class="text-text-light">Поделитесь своими мыслями с сообществом</p>
+    </div>
 
+    <!-- Уведомления -->
     {% if error %}
-    <div class="alert alert-error">
-        {{ error }}
+    <div class="alert alert-error mb-6">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
     </div>
     {% endif %}
 
-    <div class="form-container">
-        <form method="post">
+    <!-- Форма создания поста -->
+    <div class="card p-8">
+        <form action="/posts/create" method="post" class="space-y-6">
+            <!-- Заголовок -->
             <div class="form-group">
-                <label for="authorId">Выбери автора:</label>
-                <select id="authorId" name="authorId" required>
-                    <option value="">-- Выбери пользователя --</option>
-                    {% for user_id, user in users.items() %}
-                    <option value="{{ user_id }}">{{ user.login }} ({{ user.email }})</option>
+                <label for="title" class="form-label">
+                    <i class="fas fa-heading"></i>
+                    <span>Заголовок</span>
+                </label>
+                <input type="text" 
+                       id="title" 
+                       name="title" 
+                       class="form-control text-xl" 
+                       placeholder="Придумайте интересный заголовок..."
+                       required
+                       maxlength="200">
+                <div class="text-right text-sm text-text-light mt-2" id="title-counter">
+                    <span>0</span>/200 символов
+                </div>
+            </div>
+
+            <!-- Контент -->
+            <div class="form-group">
+                <label for="content" class="form-label">
+                    <i class="fas fa-align-left"></i>
+                    <span>Содержимое</span>
+                </label>
+                <div class="editor-toolbar mb-2">
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="editor-btn" data-tooltip="Жирный" onclick="formatText('bold')">
+                            <i class="fas fa-bold"></i>
+                        </button>
+                        <button type="button" class="editor-btn" data-tooltip="Курсив" onclick="formatText('italic')">
+                            <i class="fas fa-italic"></i>
+                        </button>
+                        <button type="button" class="editor-btn" data-tooltip="Ссылка" onclick="formatText('link')">
+                            <i class="fas fa-link"></i>
+                        </button>
+                        <button type="button" class="editor-btn" data-tooltip="Цитата" onclick="formatText('quote')">
+                            <i class="fas fa-quote-right"></i>
+                        </button>
+                        <button type="button" class="editor-btn" data-tooltip="Код" onclick="formatText('code')">
+                            <i class="fas fa-code"></i>
+                        </button>
+                        <div class="flex-1"></div>
+                        <span class="text-sm text-text-light self-center" id="content-counter">
+                            <span>0</span> слов
+                        </span>
+                    </div>
+                </div>
+                <textarea id="content" 
+                          name="content" 
+                          class="form-control min-h-[300px] font-mono" 
+                          placeholder="Напишите ваш пост здесь..."
+                          required></textarea>
+            </div>
+
+            <!-- Теги -->
+            <div class="form-group">
+                <label class="form-label">
+                    <i class="fas fa-tags"></i>
+                    <span>Теги</span>
+                </label>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    {% for tag in ['программирование', 'дизайн', 'путешествия', 'технологии', 'образование'] %}
+                    <label class="tag-checkbox">
+                        <input type="checkbox" name="tags" value="{{ tag }}" class="hidden">
+                        <span class="tag">
+                            <i class="fas fa-{{ 
+                                'code' if tag == 'программирование' 
+                                else 'paint-brush' if tag == 'дизайн'
+                                else 'plane' if tag == 'путешествия'
+                                else 'microchip' if tag == 'технологии'
+                                else 'graduation-cap'
+                            }}"></i>
+                            <span>{{ tag }}</span>
+                        </span>
+                    </label>
                     {% endfor %}
-                </select>
-                <small style="color: #8a6d8c; margin-top: 0.5rem; display: block;">
-                    Нет твоего пользователя? <a href="/register" style="color: #ff66b2;">Зарегистрируйся сначала</a>
-                </small>
+                </div>
+                <div class="relative">
+                    <input type="text" 
+                           id="custom-tag" 
+                           class="form-control" 
+                           placeholder="Добавить свой тег..."
+                           maxlength="20">
+                    <button type="button" onclick="addCustomTag()" class="absolute right-3 top-1/2 -translate-y-1/2 btn btn-outline btn-small">
+                        <i class="fas fa-plus"></i>
+                        <span>Добавить</span>
+                    </button>
+                </div>
+                <div id="custom-tags" class="flex flex-wrap gap-2 mt-2"></div>
             </div>
 
-            <div class="form-group">
-                <label for="title">Заголовок:</label>
-                <input type="text" id="title" name="title" required maxlength="200" placeholder="Придумай catchy заголовок...">
+            <!-- Настройки публикации -->
+            <div class="card bg-primary bg-opacity-10 p-6">
+                <h3 class="font-semibold mb-4">
+                    <i class="fas fa-cog"></i>
+                    <span>Настройки публикации</span>
+                </h3>
+                <div class="space-y-4">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" name="is_public" checked class="checkbox">
+                        <span class="flex-1">
+                            <span class="font-medium">Публичный пост</span>
+                            <p class="text-sm text-text-light">Пост будет виден всем пользователям</p>
+                        </span>
+                    </label>
+                    
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="checkbox" name="allow_comments" checked class="checkbox">
+                        <span class="flex-1">
+                            <span class="font-medium">Разрешить комментарии</span>
+                            <p class="text-sm text-text-light">Пользователи смогут комментировать пост</p>
+                        </span>
+                    </label>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="content">Содержание:</label>
-                <textarea id="content" name="content" required rows="12" placeholder="Поделись своими мыслями..."></textarea>
-            </div>
-
-            <div style="display: flex; gap: 1rem; justify-content: center;">
-                <button type="submit" class="btn">Опубликовать 🌸</button>
-                <a href="/" class="btn btn-secondary">Отмена</a>
+            <!-- Кнопки действий -->
+            <div class="flex gap-4 pt-6 border-t border-border">
+                <button type="submit" class="btn btn-primary flex-1">
+                    <i class="fas fa-paper-plane"></i>
+                    <span>Опубликовать</span>
+                </button>
+                
+                <button type="button" onclick="saveDraft()" class="btn btn-outline">
+                    <i class="fas fa-save"></i>
+                    <span>Сохранить черновик</span>
+                </button>
+                
+                <a href="javascript:history.back()" class="btn btn-outline">
+                    <i class="fas fa-times"></i>
+                    <span>Отмена</span>
+                </a>
             </div>
         </form>
     </div>
+
+    <!-- Предпросмотр -->
+    <div class="mt-8">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="text-xl font-semibold">
+                <i class="fas fa-eye"></i>
+                <span>Предпросмотр</span>
+            </h2>
+            <button type="button" onclick="togglePreview()" class="btn btn-outline btn-small">
+                <i class="fas fa-sync"></i>
+                <span>Обновить</span>
+            </button>
+        </div>
+        <div id="preview" class="card p-6 min-h-[200px]">
+            <p class="text-text-light text-center py-8">Предпросмотр появится здесь</p>
+        </div>
+    </div>
 </div>
+
+<style>
+.editor-toolbar {
+    background: var(--color-primary);
+    padding: 0.75rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+}
+
+.editor-btn {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: var(--radius-sm);
+    background: white;
+    border: 1px solid var(--color-border);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.editor-btn:hover {
+    background: var(--color-accent);
+    color: white;
+    border-color: var(--color-accent);
+}
+
+.tag-checkbox input:checked + .tag {
+    background: var(--color-accent);
+    color: white;
+}
+
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    background: var(--color-primary);
+    border-radius: var(--radius-full);
+    color: var(--color-text);
+    cursor: pointer;
+    transition: all var(--transition-fast);
+}
+
+.tag:hover {
+    transform: translateY(-2px);
+}
+
+.checkbox {
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: var(--radius-sm);
+    border: 2px solid var(--color-border);
+    appearance: none;
+    cursor: pointer;
+    position: relative;
+}
+
+.checkbox:checked {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+}
+
+.checkbox:checked::after {
+    content: '✓';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: white;
+    font-weight: bold;
+}
+</style>
+
+<script>
+// Счетчики символов и слов
+const titleInput = document.getElementById('title');
+const contentInput = document.getElementById('content');
+const titleCounter = document.getElementById('title-counter');
+const contentCounter = document.getElementById('content-counter');
+
+titleInput.addEventListener('input', function() {
+    const count = this.value.length;
+    titleCounter.innerHTML = `<span>${count}</span>/200 символов`;
+    titleCounter.style.color = count > 180 ? 'var(--color-error)' : 'var(--color-text-light)';
+});
+
+contentInput.addEventListener('input', function() {
+    const wordCount = this.value.trim().split(/\s+/).filter(word => word.length > 0).length;
+    const charCount = this.value.length;
+    contentCounter.innerHTML = `<span>${wordCount}</span> слов, ${charCount} символов`;
+    
+    // Обновляем предпросмотр
+    updatePreview();
+});
+
+// Форматирование текста
+function formatText(type) {
+    const textarea = contentInput;
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const selectedText = textarea.value.substring(start, end);
+    
+    let formattedText = selectedText;
+    
+    switch(type) {
+        case 'bold':
+            formattedText = `**${selectedText}**`;
+            break;
+        case 'italic':
+            formattedText = `*${selectedText}*`;
+            break;
+        case 'link':
+            const url = prompt('Введите URL:', 'https://');
+            if (url) {
+                formattedText = `[${selectedText}](${url})`;
+            }
+            break;
+        case 'quote':
+            formattedText = `> ${selectedText}`;
+            break;
+        case 'code':
+            formattedText = `\`${selectedText}\``;
+            break;
+    }
+    
+    textarea.value = textarea.value.substring(0, start) + formattedText + textarea.value.substring(end);
+    textarea.focus();
+    textarea.setSelectionRange(start, start + formattedText.length);
+    updatePreview();
+}
+
+// Добавление пользовательского тега
+function addCustomTag() {
+    const input = document.getElementById('custom-tag');
+    const tagText = input.value.trim();
+    
+    if (tagText && tagText.length <= 20) {
+        const customTags = document.getElementById('custom-tags');
+        const tagId = `tag-${Date.now()}`;
+        
+        const tag = document.createElement('div');
+        tag.className = 'tag';
+        tag.id = tagId;
+        tag.innerHTML = `
+            <i class="fas fa-tag"></i>
+            <span>${tagText}</span>
+            <button type="button" onclick="removeTag('${tagId}')" class="ml-2 text-sm">
+                <i class="fas fa-times"></i>
+            </button>
+            <input type="hidden" name="tags" value="${tagText}">
+        `;
+        
+        customTags.appendChild(tag);
+        input.value = '';
+    }
+}
+
+function removeTag(tagId) {
+    const tag = document.getElementById(tagId);
+    if (tag) {
+        tag.remove();
+    }
+}
+
+// Предпросмотр
+function updatePreview() {
+    const preview = document.getElementById('preview');
+    const content = contentInput.value || 'Напишите что-нибудь для предпросмотра...';
+    
+    // Простой Markdown парсер
+    let html = content
+        .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/`(.*?)`/g, '<code>$1</code>')
+        .replace(/\[(.*?)\]\((.*?)\)/g, '<a href="$2" target="_blank">$1</a>')
+        .replace(/^\> (.*?)$/gm, '<blockquote>$1</blockquote>')
+        .replace(/\n\n/g, '</p><p>')
+        .replace(/\n/g, '<br>');
+    
+    preview.innerHTML = `<p>${html}</p>`;
+}
+
+function togglePreview() {
+    const preview = document.getElementById('preview');
+    preview.classList.toggle('hidden');
+    updatePreview();
+}
+
+// Сохранение черновика
+function saveDraft() {
+    const title = titleInput.value;
+    const content = contentInput.value;
+    
+    if (!title && !content) {
+        alert('Черновик пуст!');
+        return;
+    }
+    
+    localStorage.setItem('postDraft', JSON.stringify({
+        title,
+        content,
+        savedAt: new Date().toISOString()
+    }));
+    
+    // Показать уведомление
+    showToast('Черновик сохранен!', 'success');
+}
+
+// Загрузка черновика при загрузке страницы
+document.addEventListener('DOMContentLoaded', function() {
+    const draft = localStorage.getItem('postDraft');
+    if (draft) {
+        const { title, content, savedAt } = JSON.parse(draft);
+        
+        if (confirm('Найден сохраненный черновик. Загрузить его?')) {
+            titleInput.value = title;
+            contentInput.value = content;
+            
+            // Обновляем счетчики
+            titleInput.dispatchEvent(new Event('input'));
+            contentInput.dispatchEvent(new Event('input'));
+            
+            showToast('Черновик загружен', 'info');
+        }
+    }
+    
+    // Обновляем предпросмотр
+    updatePreview();
+});
+
+function showToast(message, type) {
+    // Создаем тост
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : 'info-circle'}"></i>
+        <span>${message}</span>
+    `;
+    toast.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        background: var(--color-${type});
+        color: white;
+        padding: 1rem 1.5rem;
+        border-radius: var(--radius-md);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        z-index: 9999;
+        animation: slideIn 0.3s ease;
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideIn 0.3s ease reverse';
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
+}
+</script>
 {% endblock %}

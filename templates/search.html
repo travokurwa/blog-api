@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Заголовок -->
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold mb-2">
+            <i class="fas fa-search text-accent"></i>
+            <span>Поиск</span>
+        </h1>
+        <p class="text-text-light">Найдите интересующие вас посты и пользователей</p>
+    </div>
+
+    <!-- Форма поиска -->
+    <div class="card mb-6">
+        <form action="/search/results" method="get" class="search-form">
+            <div class="flex gap-4 mb-4">
+                <div class="flex-1">
+                    <div class="form-group">
+                        <label for="search-query" class="form-label">
+                            <i class="fas fa-search"></i>
+                            <span>Что ищем?</span>
+                        </label>
+                        <input type="text" 
+                               id="search-query" 
+                               name="q" 
+                               value="{{ query or '' }}"
+                               class="form-control" 
+                               placeholder="Введите ключевые слова..."
+                               autocomplete="off"
+                               autofocus>
+                    </div>
+                </div>
+                
+                <div class="w-48">
+                    <div class="form-group">
+                        <label for="search-type" class="form-label">
+                            <i class="fas fa-filter"></i>
+                            <span>Тип поиска</span>
+                        </label>
+                        <select id="search-type" name="type" class="form-control">
+                            <option value="posts" {% if type == 'posts' or not type %}selected{% endif %}>Посты</option>
+                            <option value="users" {% if type == 'users' %}selected{% endif %}>Пользователи</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="w-48">
+                    <div class="form-group">
+                        <label for="order-by" class="form-label">
+                            <i class="fas fa-sort"></i>
+                            <span>Сортировка</span>
+                        </label>
+                        <select id="order-by" name="order_by" class="form-control">
+                            <option value="created_at_desc" selected>Сначала новые</option>
+                            <option value="created_at_asc">Сначала старые</option>
+                            <option value="title_asc">По названию (А-Я)</option>
+                            <option value="title_desc">По названию (Я-А)</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex justify-between items-center">
+                <div class="text-sm text-text-light">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Используйте пробел для разделения ключевых слов</span>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-search"></i>
+                    <span>Найти</span>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Фильтры и популярное -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+        <!-- Быстрые фильтры -->
+        <div class="card">
+            <h3 class="text-lg font-semibold mb-4">
+                <i class="fas fa-bolt text-accent"></i>
+                <span>Быстрый поиск</span>
+            </h3>
+            <div class="space-y-2">
+                <a href="/search/results?q=python&type=posts" class="quick-filter-btn">
+                    <i class="fab fa-python"></i>
+                    <span>Python</span>
+                </a>
+                <a href="/search/results?q=django&type=posts" class="quick-filter-btn">
+                    <i class="fas fa-cube"></i>
+                    <span>Django</span>
+                </a>
+                <a href="/search/results?q=fastapi&type=posts" class="quick-filter-btn">
+                    <i class="fas fa-bolt"></i>
+                    <span>FastAPI</span>
+                </a>
+                <a href="/search/results?q=база данных&type=posts" class="quick-filter-btn">
+                    <i class="fas fa-database"></i>
+                    <span>Базы данных</span>
+                </a>
+                <a href="/search/results?q=веб разработка&type=posts" class="quick-filter-btn">
+                    <i class="fas fa-code"></i>
+                    <span>Веб-разработка</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Статистика поиска -->
+        <div class="card">
+            <h3 class="text-lg font-semibold mb-4">
+                <i class="fas fa-chart-bar text-accent"></i>
+                <span>Статистика</span>
+            </h3>
+            <div class="space-y-4">
+                <div class="stat-item">
+                    <div class="stat-icon">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number">{{ total_posts or 0 }}</div>
+                        <div class="stat-label">Всего постов</div>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number">{{ total_users or 0 }}</div>
+                        <div class="stat-label">Пользователей</div>
+                    </div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-icon">
+                        <i class="fas fa-tags"></i>
+                    </div>
+                    <div>
+                        <div class="stat-number">{{ popular_tags|length or 0 }}</div>
+                        <div class="stat-label">Популярные теги</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Популярные теги -->
+        <div class="card">
+            <h3 class="text-lg font-semibold mb-4">
+                <i class="fas fa-tags text-accent"></i>
+                <span>Популярные теги</span>
+            </h3>
+            <div class="flex flex-wrap gap-2">
+                {% if popular_tags %}
+                    {% for tag in popular_tags %}
+                        <a href="/search/results?q={{ tag }}&type=posts" class="tag">
+                            {{ tag }}
+                        </a>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center p-4 text-text-light">
+                        <i class="fas fa-tag text-2xl mb-2"></i>
+                        <p>Теги появятся здесь</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- История поиска (если есть) -->
+    {% if search_history %}
+    <div class="card mb-8">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-semibold">
+                <i class="fas fa-history text-accent"></i>
+                <span>История поиска</span>
+            </h3>
+            <button onclick="clearSearchHistory()" class="btn btn-outline btn-small">
+                <i class="fas fa-trash"></i>
+                <span>Очистить</span>
+            </button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            {% for item in search_history %}
+                <a href="/search/results?q={{ item.query }}&type={{ item.type }}" class="history-item">
+                    <span>{{ item.query }}</span>
+                    <span class="history-type">{{ item.type }}</span>
+                </a>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Плейсхолдер для результатов -->
+    <div class="card text-center p-12 search-placeholder">
+        <div class="mb-6" style="font-size: 4rem; color: var(--color-border);">
+            <i class="fas fa-search"></i>
+        </div>
+        <h3 class="text-2xl font-bold mb-4">Начните поиск</h3>
+        <p class="text-text-light mb-6 max-w-md mx-auto">
+            Введите ключевые слова в поле поиска выше, чтобы найти интересующие вас посты или пользователей.
+        </p>
+        <div class="flex gap-4 justify-center">
+            <button onclick="focusSearch()" class="btn btn-primary">
+                <i class="fas fa-keyboard"></i>
+                <span>Ввести запрос</span>
+            </button>
+            <a href="/" class="btn btn-outline">
+                <i class="fas fa-home"></i>
+                <span>На главную</span>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Фокус на поле поиска
+        const searchInput = document.getElementById('search-query');
+        if (searchInput && !searchInput.value) {
+            searchInput.focus();
+        }
+        
+        // Сохранение истории поиска
+        const searchForm = document.querySelector('.search-form');
+        if (searchForm) {
+            searchForm.addEventListener('submit', function(e) {
+                const query = document.getElementById('search-query').value;
+                const type = document.getElementById('search-type').value;
+                
+                if (query.trim()) {
+                    saveSearchHistory(query, type);
+                }
+            });
+        }
+        
+        // Автозаполнение при вводе
+        if (searchInput) {
+            let timeout = null;
+            searchInput.addEventListener('input', function() {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => {
+                    if (this.value.length >= 2) {
+                        // Здесь можно добавить запрос для автодополнения
+                        console.log('Searching for:', this.value);
+                    }
+                }, 500);
+            });
+        }
+    });
+    
+    function focusSearch() {
+        const searchInput = document.getElementById('search-query');
+        if (searchInput) {
+            searchInput.focus();
+            searchInput.select();
+        }
+    }
+    
+    function saveSearchHistory(query, type) {
+        try {
+            let history = JSON.parse(localStorage.getItem('search_history') || '[]');
+            
+            // Добавляем новый запрос в начало
+            history.unshift({
+                query: query,
+                type: type,
+                timestamp: new Date().toISOString()
+            });
+            
+            // Ограничиваем историю 10 последними запросами
+            history = history.slice(0, 10);
+            
+            localStorage.setItem('search_history', JSON.stringify(history));
+        } catch (e) {
+            console.error('Error saving search history:', e);
+        }
+    }
+    
+    function getSearchHistory() {
+        try {
+            return JSON.parse(localStorage.getItem('search_history') || '[]');
+        } catch (e) {
+            return [];
+        }
+    }
+    
+    function clearSearchHistory() {
+        if (confirm('Очистить историю поиска?')) {
+            localStorage.removeItem('search_history');
+            location.reload();
+        }
+    }
+</script>
+{% endblock %}

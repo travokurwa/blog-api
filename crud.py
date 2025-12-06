@@ -29,7 +29,6 @@ class UserCRUD:
     
     @staticmethod
     def create_user(user_data: UserCreate) -> User:
-        # Проверяем уникальность email и login
         if UserCRUD.get_user_by_email(user_data.email):
             raise ValueError("Email already exists")
         if UserCRUD.get_user_by_login(user_data.login):
@@ -39,7 +38,7 @@ class UserCRUD:
             id=db.next_user_id,
             email=user_data.email,
             login=user_data.login,
-            password=user_data.password  # В реальном приложении нужно хэшировать!
+            password=user_data.password
         )
         db.users[db.next_user_id] = user
         db.next_user_id += 1
@@ -74,7 +73,6 @@ class UserCRUD:
     @staticmethod
     def delete_user(user_id: int) -> bool:
         if user_id in db.users:
-            # Удаляем также все посты пользователя
             posts_to_delete = [pid for pid, post in db.posts.items() if post.authorId == user_id]
             for pid in posts_to_delete:
                 del db.posts[pid]
@@ -95,11 +93,11 @@ class PostCRUD:
     
     @staticmethod
     def get_posts_by_author(author_id: int) -> List[Post]:
+        """Получить посты автора"""
         return [post for post in db.posts.values() if post.authorId == author_id]
     
     @staticmethod
     def create_post(author_id: int, post_data: PostCreate) -> Post:
-        # Проверяем существование автора
         if not UserCRUD.get_user_by_id(author_id):
             raise ValueError("Author not found")
         
@@ -115,10 +113,13 @@ class PostCRUD:
         return post
     
     @staticmethod
-    def update_post(post_id: int, post_data: PostUpdate) -> Optional[Post]:
+    def update_post(post_id: int, post_data: PostUpdate, current_user_id: int) -> Optional[Post]:
         post = db.posts.get(post_id)
         if not post:
             return None
+        
+        if post.authorId != current_user_id:
+            raise ValueError("Вы можете редактировать только свои посты")
         
         if post_data.title is not None:
             post.title = post_data.title
@@ -131,8 +132,18 @@ class PostCRUD:
         return post
     
     @staticmethod
-    def delete_post(post_id: int) -> bool:
+    def delete_post(post_id: int, current_user_id: int) -> bool:
         if post_id in db.posts:
+            post = db.posts[post_id]
+            
+            if post.authorId != current_user_id:
+                raise ValueError("You can only delete your own posts")
+            
+            # Удаляем пост из избранного всех пользователей
+            for user in db.users.values():
+                if post_id in user.favorites:
+                    user.favorites.remove(post_id)
+                    
             del db.posts[post_id]
             db.save_to_file()
             return True
@@ -164,3 +175,56 @@ class PostCRUD:
         
         return post
 
+class FavoriteCRUD:
+    @staticmethod
+    def add_to_favorites(user_id: int, post_id: int) -> bool:
+        """Добавить пост в избранное"""
+        user = db.users.get(user_id)
+        post = db.posts.get(post_id)
+        
+        if not user or not post:
+            return False
+        
+        if post_id not in user.favorites:
+            user.favorites.add(post_id)
+            db.save_to_file()
+            return True
+        return False
+    
+    @staticmethod
+    def remove_from_favorites(user_id: int, post_id: int) -> bool:
+        """Удалить пост из избранного"""
+        user = db.users.get(user_id)
+        
+        if not user:
+            return False
+        
+        if post_id in user.favorites:
+            user.favorites.remove(post_id)
+            db.save_to_file()
+            return True
+        return False
+    
+    @staticmethod
+    def get_favorites(user_id: int) -> List[Post]:
+        """Получить избранные посты пользователя"""
+        user = db.users.get(user_id)
+        if not user:
+            return []
+        
+        favorites = []
+        for post_id in user.favorites:
+            post = db.posts.get(post_id)
+            if post:
+                favorites.append(post)
+        
+        return favorites
+    
+    @staticmethod
+    def is_favorite(user_id: int, post_id: int) -> bool:
+        """Проверить, находится ли пост в избранном"""
+        user = db.users.get(user_id)
+        if not user:
+            return False
+        
+        return post_id in user.favorites

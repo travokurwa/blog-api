@@ -1,0 +1,97 @@
+/* РОЗОВАЯ ТЕМА */
+body {
+    font-family: 'Arial', sans-serif;
+    background: #fff5f7;
+    margin: 0;
+    padding: 20px;
+    color: #5a3d5c;
+}
+
+.container {
+    max-width: 800px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 30px rgba(255, 182, 193, 0.2);
+    border: 2px solid #ffd6e0;
+}
+
+.header {
+    background: #ffb6c1;
+    color: white;
+    padding: 20px;
+    border-radius: 15px;
+    margin-bottom: 30px;
+    text-align: center;
+}
+
+.btn {
+    background: #ffb6c1;
+    color: white;
+    border: none;
+    padding: 12px 25px;
+    border-radius: 25px;
+    cursor: pointer;
+    font-weight: bold;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn:hover {
+    background: #ff69b4;
+}
+
+.btn-secondary {
+    background: white;
+    color: #ff69b4;
+    border: 2px solid #ff69b4;
+}
+
+.error {
+    background: #ffe6e6;
+    color: #ff3366;
+    padding: 15px;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    border: 2px solid #ff3366;
+}
+
+.nav-links {
+    margin-top: 20px;
+    text-align: center;
+}
+
+.nav-links a {
+    color: #ff69b4;
+    margin: 0 10px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.nav-links a:hover {
+    text-decoration: underline;
+}
+
+.post-card {
+    background: #fff5f8;
+    border: 2px solid #ffd1dc;
+    border-radius: 15px;
+    padding: 20px;
+    margin-bottom: 20px;
+}
+
+input, textarea {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #ffd1dc;
+    border-radius: 10px;
+    margin-bottom: 15px;
+    font-size: 16px;
+    background: #fff9fb;
+}
+
+input:focus, textarea:focus {
+    outline: none;
+    border-color: #ff69b4;
+}
