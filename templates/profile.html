@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <!-- Уведомления -->
+    {% if error %}
+    <div class="alert alert-error mb-6">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
+
+    <!-- Профиль пользователя -->
+    <div class="card p-8 mb-8">
+        <div class="flex flex-col md:flex-row items-center md:items-start gap-8">
+            <!-- Аватар и основная информация -->
+            <div class="text-center md:text-left">
+                <div class="avatar avatar-large mb-4 mx-auto md:mx-0">
+                    {{ user.login[:1]|upper }}
+                </div>
+                
+                <h1 class="text-3xl font-bold mb-2">{{ user.login }}</h1>
+                <p class="text-text-light mb-4">
+                    <i class="fas fa-envelope"></i>
+                    <span>{{ user.email }}</span>
+                </p>
+                
+                <div class="flex flex-wrap gap-4 mb-6">
+                    <div class="stat">
+                        <span class="stat-icon">
+                            <i class="fas fa-newspaper"></i>
+                        </span>
+                        <span>{{ posts_count }} постов</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-icon">
+                            <i class="fas fa-calendar"></i>
+                        </span>
+                        <span>На сайте с {% if user.createdAt %}{{ user.createdAt.strftime('%d.%m.%Y') }}{% else %}дата неизвестна{% endif %}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Форма редактирования -->
+            <div class="flex-1">
+                <h2 class="text-xl font-semibold mb-4">
+                    <i class="fas fa-user-edit"></i>
+                    <span>Редактировать профиль</span>
+                </h2>
+                
+                <form action="/profile/update" method="post" class="space-y-4">
+                    <div class="form-group">
+                        <label for="login" class="form-label">
+                            <i class="fas fa-user"></i>
+                            <span>Логин</span>
+                        </label>
+                        <input type="text" id="login" name="login" class="form-control" 
+                               value="{{ user.login }}" placeholder="Новый логин">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="email" class="form-label">
+                            <i class="fas fa-envelope"></i>
+                            <span>Email</span>
+                        </label>
+                        <input type="email" id="email" name="email" class="form-control" 
+                               value="{{ user.email }}" placeholder="Новый email">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="password" class="form-label">
+                            <i class="fas fa-lock"></i>
+                            <span>Новый пароль</span>
+                        </label>
+                        <input type="password" id="password" name="password" class="form-control" 
+                               placeholder="Оставьте пустым, если не меняете">
+                        <div class="password-strength mt-2 text-sm text-text-light"></div>
+                    </div>
+                    
+                    <div class="flex gap-2">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-save"></i>
+                            <span>Сохранить</span>
+                        </button>
+                        <button type="button" onclick="resetForm()" class="btn btn-outline">
+                            <i class="fas fa-undo"></i>
+                            <span>Сбросить</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Табы -->
+    <div class="tabs mb-6">
+        <div class="flex border-b border-border">
+            <button id="posts-tab" class="tab-btn active" onclick="switchTab('posts')">
+                <i class="fas fa-newspaper"></i>
+                <span>Мои посты ({{ posts_count }})</span>
+            </button>
+            <button id="comments-tab" class="tab-btn" onclick="switchTab('comments')">
+                <i class="fas fa-comments"></i>
+                <span>Мои комментарии</span>
+            </button>
+            <button id="liked-tab" class="tab-btn" onclick="switchTab('liked')">
+                <i class="fas fa-heart"></i>
+                <span>Понравившиеся</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Контент табов -->
+    <div id="posts-content" class="tab-content active">
+        {% if posts %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {% for post in posts %}
+            <article class="post-card fade-in" style="animation-delay: {{ loop.index0 * 0.1 }}s;">
+                <div class="post-header">
+                    <div class="avatar" title="{{ user.login }}">
+                        {{ user.login[:1]|upper }}
+                    </div>
+                    <div style="flex: 1;">
+                        <div class="author-name">{{ user.login }}</div>
+                        <div class="post-date">
+                            <i class="fas fa-clock"></i>
+                            <span>{{ post.createdAt.strftime('%d.%m.%Y') if post.createdAt and post.createdAt.strftime else post.createdAt if post.createdAt else '' }}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="post-body">
+                    <h3 class="post-title">
+                        <a href="/posts/{{ post.id }}" class="text-inherit">
+                            {{ post.title }}
+                        </a>
+                    </h3>
+                    <div class="post-content">
+                        {{ post.content[:120] }}{% if post.content|length > 120 %}...{% endif %}
+                    </div>
+                </div>
+                
+                <div class="post-stats">
+                    <div class="stat">
+                        <span class="stat-icon">
+                            <i class="fas fa-heart"></i>
+                        </span>
+                        <span>{{ post.likes or 0 }}</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-icon">
+                            <i class="fas fa-comment"></i>
+                        </span>
+                        <span>0</span>
+                    </div>
+                </div>
+                
+                <div class="post-actions">
+                    <a href="/posts/{{ post.id }}" class="btn btn-outline w-full">
+                        <i class="fas fa-book-open"></i>
+                        <span>Читать</span>
+                    </a>
+                    <a href="/posts/{{ post.id }}/edit" class="btn btn-secondary w-full">
+                        <i class="fas fa-edit"></i>
+                        <span>Редактировать</span>
+                    </a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card text-center p-8">
+            <div class="mb-4" style="font-size: 3rem; color: var(--color-border);">
+                <i class="fas fa-feather-alt"></i>
+            </div>
+            <h3 class="mb-2">У вас пока нет постов</h3>
+            <p class="mb-6 text-text-light">Создайте свой первый пост и поделитесь мыслями с сообществом!</p>
+            <a href="/posts/create" class="btn btn-primary">
+                <i class="fas fa-plus"></i>
+                <span>Написать пост</span>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="comments-content" class="tab-content">
+        <div class="card text-center p-8">
+            <div class="mb-4" style="font-size: 3rem; color: var(--color-border);">
+                <i class="fas fa-comments"></i>
+            </div>
+            <h3 class="mb-2">Комментарии скоро здесь</h3>
+            <p class="text-text-light">Мы работаем над этой функцией!</p>
+        </div>
+    </div>
+
+    <div id="liked-content" class="tab-content">
+        <div class="card text-center p-8">
+            <div class="mb-4" style="font-size: 3rem; color: var(--color-border);">
+                <i class="fas fa-heart"></i>
+            </div>
+            <h3 class="mb-2">Понравившиеся посты</h3>
+            <p class="text-text-light">Здесь скоро появятся посты, которые вам понравились</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    // Переключение табов
+    function switchTab(tabName) {
+        // Скрыть все табы
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.classList.remove('active');
+        });
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.classList.remove('active');
+        });
+        
+        // Показать выбранный таб
+        document.getElementById(`${tabName}-content`).classList.add('active');
+        document.getElementById(`${tabName}-tab`).classList.add('active');
+    }
+    
+    // Сброс формы
+    function resetForm() {
+        document.querySelector('form').reset();
+    }
+    
+    // Сохранение состояния таба
+    document.addEventListener('DOMContentLoaded', function() {
+        const savedTab = localStorage.getItem('profileTab') || 'posts';
+        switchTab(savedTab);
+        
+        // Сохраняем выбранный таб
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tabName = this.id.replace('-tab', '');
+                localStorage.setItem('profileTab', tabName);
+            });
+        });
+    });
+</script>
+{% endblock %}

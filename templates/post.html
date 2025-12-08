@@ -1,40 +1,279 @@
 ﻿{% extends "base.html" %}
 
-{% block title %}{{ post.title }} - пикми блог{% endblock %}
-
 {% block content %}
-{% if error %}
-<div class="alert alert-error">
-    {{ error }}
-</div>
-{% endif %}
+<div class="max-w-4xl mx-auto">
+    <!-- Уведомления -->
+    {% if error %}
+    <div class="alert alert-error mb-6">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
 
-<article class="post-card">
-    <header style="margin-bottom: 2rem;">
-        <h1 style="color: #ff66b2; margin-bottom: 0.5rem;">{{ post.title }}</h1>
-        <div style="color: #8a6d8c; font-size: 0.9rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-            <span class="user-badge">👤 {{ users[post.authorId].login if users[post.authorId] else 'Неизвестен' }}</span>
-            <span>📅 {{ post.createdAt[:10] }}</span>
-            <span>❤️ {{ post.likes }} лайков</span>
+    <!-- Кнопки управления -->
+    <div class="flex justify-between items-center mb-6">
+        <a href="javascript:history.back()" class="btn btn-outline">
+            <i class="fas fa-arrow-left"></i>
+            <span>Назад</span>
+        </a>
+        
+        {% if current_user and current_user.id == post.authorId %}
+        <div class="flex gap-2">
+            <a href="/posts/{{ post.id }}/edit" class="btn btn-secondary">
+                <i class="fas fa-edit"></i>
+                <span>Редактировать</span>
+            </a>
+            <form action="/posts/{{ post.id }}/delete" method="post" 
+                  onsubmit="return confirm('Удалить этот пост?')" class="inline">
+                <button type="submit" class="btn btn-outline" style="color: var(--color-error);">
+                    <i class="fas fa-trash"></i>
+                    <span>Удалить</span>
+                </button>
+            </form>
         </div>
-    </header>
-
-    <div style="line-height: 1.8; color: #5a3d5c; font-size: 1.1rem; margin-bottom: 2rem; white-space: pre-line;">
-        {{ post.content }}
+        {% endif %}
     </div>
 
-    <footer style="border-top: 1px solid #ffd1dc; padding-top: 1rem;">
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <a href="/" class="btn">← Назад к списку</a>
-            <a href="/posts/{{ post.id }}/edit" class="btn btn-secondary">✏️ Редактировать</a>
+    <!-- Пост -->
+    <article class="card mb-8">
+        <!-- Заголовок поста -->
+        <div class="post-header mb-6">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="avatar avatar-large" title="{{ users[post.authorId].login if users[post.authorId] else 'Автор' }}">
+                    {% set author = users.get(post.authorId) %}
+                    {{ author.login[:1]|upper if author else '?' }}
+                </div>
+                <div>
+                    <a href="/profile" class="text-lg font-semibold hover:text-accent">
+                        {{ author.login if author else 'Неизвестный автор' }}
+                    </a>
+                    <div class="text-sm text-text-light">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ post.createdAt|format_date }}</span>
+                        {% if post.updatedAt != post.createdAt %}
+                        <span class="ml-3">
+                            <i class="fas fa-history"></i>
+                            <span>редактировано {{ post.updatedAt|format_date }}</span>
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <h1 class="text-3xl font-bold mb-4">{{ post.title }}</h1>
+            
+            <!-- Статистика -->
+            <div class="flex gap-6 mb-6">
+                <div class="stat">
+                    <span class="stat-icon">
+                        <i class="fas fa-heart"></i>
+                    </span>
+                    <span class="likes-count">{{ post.likes or 0 }}</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">
+                        <i class="fas fa-comment"></i>
+                    </span>
+                    <span>{{ comments|length }}</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">
+                        <i class="fas fa-star"></i>
+                    </span>
+                    <span id="favorites-count">{{ post.favorites_count or 0 }}</span>
+                </div>
+            </div>
+        </div>
 
-            <form action="/api/posts/{{ post.id }}/like" method="POST" style="display: inline;">
-                <button type="submit" class="btn" style="background: #ff66b2;">❤️ Лайк</button>
-            </form>
-            <form action="/api/posts/{{ post.id }}/unlike" method="POST" style="display: inline;">
-                <button type="submit" class="btn" style="background: #8a6d8c;">💔 Убрать лайк</button>
+        <!-- Содержимое поста -->
+        <div class="post-body mb-8">
+            <div class="prose max-w-none">
+                <p class="whitespace-pre-wrap text-lg leading-relaxed">{{ post.content }}</p>
+            </div>
+        </div>
+
+        <!-- Действия с постом -->
+        <div class="post-actions">
+            {% if current_user %}
+                <!-- Лайки -->
+                {% set has_liked = post.has_liked %}
+                <form action="/posts/{{ post.id }}/{% if has_liked %}unlike{% else %}like{% endif %}" 
+                      method="post" 
+                      class="w-full">
+                    <button type="submit" 
+                            class="btn w-full {% if has_liked %}liked{% else %}like-btn{% endif %}"
+                            data-tooltip="{% if has_liked %}Убрать лайк{% else %}Поставить лайк{% endif %}">
+                        <i class="fas fa-heart"></i>
+                        <span>{% if has_liked %}Убрать лайк{% else %}Лайк{% endif %}</span>
+                    </button>
+                </form>
+                
+                <!-- Избранное -->
+                {% set is_favorite = post.is_favorite %}
+                <form action="/posts/{{ post.id }}/favorite" method="post" class="w-full" id="favorite-form">
+                    <button type="submit" 
+                            class="btn w-full {% if is_favorite %}favorited{% else %}btn-outline{% endif %}"
+                            data-tooltip="{% if is_favorite %}Удалить из избранного{% else %}Добавить в избранное{% endif %}"
+                            id="favorite-btn">
+                        <i class="fas fa-star"></i>
+                        <span id="favorite-text">
+                            {% if is_favorite %}В избранном{% else %}В избранное{% endif %}
+                        </span>
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </article>
+
+    <!-- Комментарии -->
+    <section class="mb-8">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold">
+                <i class="fas fa-comments"></i>
+                <span>Комментарии ({{ comments|length }})</span>
+            </h2>
+        </div>
+
+        <!-- Форма комментария -->
+        {% if current_user %}
+        <div class="card mb-6">
+            <form action="/posts/{{ post.id }}/comments" method="post">
+                <div class="form-group mb-4">
+                    <label for="comment" class="form-label">
+                        <i class="fas fa-comment-dots"></i>
+                        <span>Ваш комментарий</span>
+                    </label>
+                    <textarea id="comment" name="content" class="form-control" 
+                              rows="3" placeholder="Напишите ваш комментарий..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-paper-plane"></i>
+                    <span>Отправить</span>
+                </button>
             </form>
         </div>
-    </footer>
-</article>
+        {% else %}
+        <div class="card text-center p-6 mb-6">
+            <p class="mb-4 text-text-light">
+                <i class="fas fa-lock text-xl"></i>
+            </p>
+            <p class="mb-4">Чтобы оставлять комментарии, необходимо войти в систему</p>
+            <a href="/login" class="btn btn-primary">
+                <i class="fas fa-sign-in-alt"></i>
+                <span>Войти</span>
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Список комментариев -->
+        {% if comments %}
+        <div class="space-y-4">
+            {% for comment in comments %}
+            <div class="comment fade-in" style="animation-delay: {{ loop.index0 * 0.1 }}s;">
+                <div class="comment-header">
+                    <div class="avatar avatar-small" title="{{ comment.author_login }}">
+                        {{ comment.author_login[:1]|upper }}
+                    </div>
+                    <div>
+                        <div class="comment-author">{{ comment.author_login }}</div>
+                        <div class="comment-date">
+                            <i class="fas fa-clock"></i>
+                            <span>{{ comment.created_at }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="comment-content">
+                    {{ comment.content }}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="card text-center p-8">
+            <div class="mb-4" style="font-size: 3rem; color: var(--color-border);">
+                <i class="fas fa-comment-slash"></i>
+            </div>
+            <h3 class="mb-2">Пока нет комментариев</h3>
+            <p class="text-text-light">Будьте первым, кто оставит комментарий!</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Похожие посты -->
+    {% if users and posts %}
+    <section class="mb-8">
+        <h2 class="text-2xl font-bold mb-6">
+            <i class="fas fa-thumbs-up"></i>
+            <span>Похожие посты</span>
+        </h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for user_post in posts if user_post.id != post.id and user_post.authorId == post.authorId %}
+                {% if loop.index <= 2 %}
+                <a href="/posts/{{ user_post.id }}" class="card hover-card">
+                    <h3 class="font-semibold mb-2">{{ user_post.title }}</h3>
+                    <p class="text-sm text-text-light">{{ user_post.content[:100] }}...</p>
+                </a>
+                {% endif %}
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Автофокус на поле комментария при клике
+        const commentTextarea = document.getElementById('comment');
+        if (commentTextarea) {
+            commentTextarea.addEventListener('click', function() {
+                if (!this.value.trim()) {
+                    this.focus();
+                }
+            });
+        }
+        
+        // Плавная прокрутка к комментариям при якорях
+        if (window.location.hash === '#comments') {
+            const commentsSection = document.querySelector('section');
+            if (commentsSection) {
+                commentsSection.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+        
+        // Обработка формы избранного
+        const favoriteForm = document.getElementById('favorite-form');
+        const favoriteBtn = document.getElementById('favorite-btn');
+        const favoriteText = document.getElementById('favorite-text');
+        
+        if (favoriteForm && favoriteBtn && favoriteText) {
+            favoriteForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                // Мгновенное обновление UI
+                if (favoriteBtn.classList.contains('favorited')) {
+                    favoriteBtn.classList.remove('favorited');
+                    favoriteBtn.classList.add('btn-outline');
+                    favoriteBtn.setAttribute('data-tooltip', 'Добавить в избранное');
+                    favoriteText.textContent = 'В избранное';
+                } else {
+                    favoriteBtn.classList.remove('btn-outline');
+                    favoriteBtn.classList.add('favorited');
+                    favoriteBtn.setAttribute('data-tooltip', 'Удалить из избранного');
+                    favoriteText.textContent = 'В избранном';
+                }
+                
+                // Отправляем форму
+                fetch(this.action, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: new URLSearchParams(new FormData(this))
+                });
+            });
+        }
+    });
+</script>
 {% endblock %}

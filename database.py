@@ -1,6 +1,7 @@
-﻿import json
+﻿# database.py
+import json
 import os
-from typing import Dict, List
+from typing import Dict
 from models import User, Post
 from datetime import datetime
 
@@ -30,20 +31,22 @@ class Database:
             try:
                 with open(self.storage_file, 'r', encoding='utf-8') as f:
                     data = json.load(f)
-               
+                
+                # Загружаем пользователей
                 for uid_str, user_data in data.get("users", {}).items():
                     uid = int(uid_str)
                     user = User(
                         id=uid,
                         email=user_data["email"],
                         login=user_data["login"],
-                        password="restored" 
+                        password="restored"
                     )
                     user.createdAt = datetime.fromisoformat(user_data["createdAt"])
                     user.updatedAt = datetime.fromisoformat(user_data["updatedAt"])
+                    user.favorites = set(user_data.get("favorites", []))
                     self.users[uid] = user
                 
-
+                # Загружаем посты
                 for pid_str, post_data in data.get("posts", {}).items():
                     pid = int(pid_str)
                     post = Post(
@@ -55,6 +58,7 @@ class Database:
                     post.createdAt = datetime.fromisoformat(post_data["createdAt"])
                     post.updatedAt = datetime.fromisoformat(post_data["updatedAt"])
                     post.likes = post_data.get("likes", 0)
+                    post.liked_by = set(post_data.get("liked_by", []))
                     self.posts[pid] = post
                 
                 self.next_user_id = data.get("next_user_id", 1)
@@ -63,4 +67,5 @@ class Database:
                 
             except Exception as e:
                 print(f"Ошибка загрузки данных: {e}")
+
 db = Database()

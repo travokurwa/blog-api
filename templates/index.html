@@ -1,51 +1,175 @@
 ﻿{% extends "base.html" %}
 
-{% block title %}Главная - пикми блог{% endblock %}
-
 {% block content %}
-<div style="text-align: center; margin-bottom: 3rem;">
-    <h1 style="color: #ff66b2; margin-bottom: 0.5rem;">🌸 Добро пожаловать в пикми блог!</h1>
-    <p style="color: #5a3d5c; font-size: 1.2rem;">Место для твоих мыслей и идей</p>
-</div>
+    <!-- Hero секция -->
+    {% if not current_user %}
+    <section class="card mb-8 text-center">
+        <div class="p-8">
+            <h1 class="mb-4">Делитесь своими мыслями с миром</h1>
+            <p class="text-center mb-6" style="max-width: 600px; margin: 0 auto; color: var(--color-text-light);">
+                Присоединяйтесь к сообществу, где каждый голос важен. Пишите, читайте, обсуждайте — создавайте контент, который вдохновляет.
+            </p>
+            <div class="flex gap-4 justify-center">
+                <a href="/register" class="btn btn-primary btn-large">
+                    <i class="fas fa-rocket"></i>
+                    <span>Начать бесплатно</span>
+                </a>
+                <a href="#posts" class="btn btn-secondary btn-large">
+                    <i class="fas fa-book-reader"></i>
+                    <span>Читать посты</span>
+                </a>
+            </div>
+        </div>
+    </section>
+    {% endif %}
 
-{% if error %}
-<div class="alert alert-error">
-    {{ error }}
-</div>
-{% endif %}
+    <!-- Уведомления об ошибках -->
+    {% if error %}
+    <div class="alert alert-error mb-6">
+        <i class="fas fa-exclamation-circle"></i>
+        <span>{{ error }}</span>
+    </div>
+    {% endif %}
 
-<div style="display: flex; justify-content: center; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
-    <a href="/posts/create" class="btn">✏️ Написать пост</a>
-    <a href="/register" class="btn btn-secondary">👤 Зарегистрироваться</a>
-</div>
+    <!-- Поиск (для авторизованных) -->
+    {% if current_user %}
+    <div class="search-box mb-8">
+        <form action="/search/results" method="get">
+            <input type="text" 
+                   name="q" 
+                   class="search-input" 
+                   placeholder="Поиск постов и пользователей..."
+                   value="{{ query or '' }}">
+            <div class="search-icon">
+                <i class="fas fa-search"></i>
+            </div>
+        </form>
+    </div>
+    {% endif %}
 
-<div style="display: grid; gap: 2rem;">
-    {% for post in posts %}
-    <div class="post-card">
-        <h2 style="margin-bottom: 1rem; color: #ff66b2;">
-            <a href="/posts/{{ post.id }}" style="color: inherit; text-decoration: none;">
-                {{ post.title }}
-            </a>
+    <!-- Заголовок постов -->
+    <div class="flex justify-between items-center mb-6">
+        <h2>
+            {% if current_user %}
+                <i class="fas fa-rss" style="color: var(--color-accent);"></i>
+                <span>Ваша лента</span>
+            {% else %}
+                <i class="fas fa-fire" style="color: var(--color-accent);"></i>
+                <span>Популярные посты</span>
+            {% endif %}
         </h2>
-        <div style="color: #8a6d8c; font-size: 0.9rem; margin-bottom: 1rem; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
-            <span class="user-badge">👤 {{ users[post.authorId].login if users[post.authorId] else 'Неизвестен' }}</span>
-            <span>📅 {{ post.createdAt[:10] }}</span>
-            <span>❤️ {{ post.likes }} лайков</span>
-        </div>
-        <p style="color: #5a3d5c; line-height: 1.6; margin-bottom: 1.5rem;">
-            {{ post.content[:200] }}{% if post.content|length > 200 %}...{% endif %}
-        </p>
-        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-            <a href="/posts/{{ post.id }}" class="btn">Читать далее</a>
-            <a href="/posts/{{ post.id }}/edit" class="btn btn-secondary">Редактировать</a>
-        </div>
+        {% if current_user and posts %}
+        <span style="color: var(--color-text-light); font-size: 0.875rem;">
+            {{ posts|length }} 
+            {% if posts|length == 1 %}пост
+            {% elif posts|length >= 2 and posts|length <= 4 %}поста
+            {% else %}постов
+            {% endif %}
+        </span>
+        {% endif %}
+    </div>
+
+    <!-- Сетка постов -->
+    {% if posts %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8" id="posts">
+        {% for post in posts %}
+        <article class="post-card fade-in" style="animation-delay: {{ loop.index0 * 0.1 }}s;">
+            <div class="post-header">
+                <div class="avatar" title="{{ users[post.authorId].login if users[post.authorId] else 'Неизвестный автор' }}">
+                    {% set author = users.get(post.authorId) %}
+                    {{ author.login[:1]|upper if author else '?' }}
+                </div>
+                <div style="flex: 1;">
+                    <a href="/profile" class="author-name">
+                        {{ author.login if author else 'Неизвестный автор' }}
+                    </a>
+                    <div class="post-date" title="{{ post.createdAt }}">
+                        <i class="fas fa-clock"></i>
+                        <span>{{ post.createdAt|format_date }}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="post-body">
+                <h3 class="post-title">
+                    <a href="/posts/{{ post.id }}" class="text-inherit">
+                        {{ post.title }}
+                    </a>
+                </h3>
+                <div class="post-content">
+                    {{ post.content[:150] }}{% if post.content|length > 150 %}...{% endif %}
+                </div>
+            </div>
+            
+            <div class="post-stats">
+                <div class="stat" data-post-id="{{ post.id }}">
+                    <span class="stat-icon">
+                        <i class="fas fa-heart"></i>
+                    </span>
+                    <span class="likes-count">{{ post.likes or 0 }}</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">
+                        <i class="fas fa-comment"></i>
+                    </span>
+                    <span>{{ post.comments_count or 0 }}</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-icon">
+                        <i class="fas fa-eye"></i>
+                    </span>
+                    <span>0</span>
+                </div>
+            </div>
+            
+            <div class="post-actions">
+                <a href="/posts/{{ post.id }}" class="btn btn-outline w-full">
+                    <i class="fas fa-book-open"></i>
+                    <span>Читать</span>
+                </a>
+                
+                {% if current_user and current_user.id != post.authorId %}
+                    {% set has_liked = post.has_liked %}
+                    <form action="/posts/{{ post.id }}/{% if has_liked %}unlike{% else %}like{% endif %}" 
+                          method="post" 
+                          class="w-full">
+                        <button type="submit" 
+                                class="btn w-full {% if has_liked %}liked{% else %}like-btn{% endif %}"
+                                data-tooltip="{% if has_liked %}Убрать лайк{% else %}Поставить лайк{% endif %}">
+                            <i class="fas fa-heart"></i>
+                            <span>{% if has_liked %}Убрать{% else %}Лайк{% endif %}</span>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </article>
+        {% endfor %}
     </div>
     {% else %}
-    <div class="post-card" style="text-align: center; padding: 3rem;">
-        <h3 style="color: #ff66b2; margin-bottom: 1rem;">Пока нет постов</h3>
-        <p style="color: #5a3d5c; margin-bottom: 2rem;">Будь первой, кто поделится своими мыслями!</p>
-        <a href="/posts/create" class="btn">Написать первый пост</a>
+    <!-- Сообщение об отсутствии постов -->
+    <div class="card text-center p-8">
+        <div class="mb-6" style="font-size: 4rem; color: var(--color-border);">
+            <i class="fas fa-feather-alt"></i>
+        </div>
+        <h3 class="mb-2">Пока нет постов</h3>
+        <p class="mb-6" style="color: var(--color-text-light); max-width: 400px; margin: 0 auto;">
+            {% if current_user %}
+                Будьте первым, кто поделится своими мыслями с сообществом!
+            {% else %}
+                Присоединяйтесь к нам, чтобы увидеть интересный контент
+            {% endif %}
+        </p>
+        {% if current_user %}
+            <a href="/posts/create" class="btn btn-primary">
+                <i class="fas fa-pen"></i>
+                <span>Написать первый пост</span>
+            </a>
+        {% else %}
+            <a href="/register" class="btn btn-primary">
+                <i class="fas fa-user-plus"></i>
+                <span>Зарегистрироваться</span>
+            </a>
+        {% endif %}
     </div>
-    {% endfor %}
-</div>
+    {% endif %}
 {% endblock %}
